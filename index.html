@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GuaguaTime RD - Simulador de rutas y costos del transporte público dominicano">
+    <title>GuaguaTime RD - Simulador de Transporte Público</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <header class="encabezado">
+        <div class="encabezado__contenedor">
+            <h1 class="encabezado__titulo" data-i18n="header.title">GuaguaTime RD</h1>
+            <p class="encabezado__subtitulo" data-i18n="header.subtitle">Simulador de Rutas de Transporte Público</p>
+            <nav class="encabezado__navegacion">
+                <button class="boton boton--secundario" id="boton-mapa" aria-label="Ver mapa" data-i18n="header.map">
+                    Mapa
+                </button>
+                <button class="boton boton--secundario" id="boton-modo-oscuro" aria-label="Cambiar modo oscuro" data-i18n="header.darkMode">
+                    Modo Oscuro
+                </button>
+                <button class="boton boton--secundario" id="boton-idioma" aria-label="Cambiar idioma" data-i18n="header.language">
+                    English
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="principal">
+        <section class="buscador" aria-label="Buscador de rutas">
+            <div class="buscador__contenedor">
+                <h2 class="buscador__titulo" data-i18n="search.title">Planifica tu Viaje</h2>
+                
+                <form class="formulario" id="formulario-busqueda">
+                    <div class="formulario__grupo">
+                        <label for="origen" class="formulario__etiqueta" data-i18n="search.origin">Origen</label>
+                        <input 
+                            type="text" 
+                            id="origen" 
+                            class="formulario__campo"
+                            data-i18n-placeholder="search.originPlaceholder"
+                            placeholder="Escribe tu punto de partida"
+                            autocomplete="off"
+                            required
+                            aria-describedby="origen-sugerencias"
+                        >
+                        <ul class="sugerencias" id="origen-sugerencias" role="listbox"></ul>
+                    </div>
+
+                    <div class="formulario__grupo">
+                        <label for="destino" class="formulario__etiqueta" data-i18n="search.destination">Destino</label>
+                        <input 
+                            type="text" 
+                            id="destino" 
+                            class="formulario__campo"
+                            data-i18n-placeholder="search.destinationPlaceholder"
+                            placeholder="Escribe tu destino"
+                            autocomplete="off"
+                            required
+                            aria-describedby="destino-sugerencias"
+                        >
+                        <ul class="sugerencias" id="destino-sugerencias" role="listbox"></ul>
+                    </div>
+
+                    <div class="formulario__grupo">
+                        <label class="formulario__etiqueta" data-i18n="search.sortBy">Ordenar por</label>
+                        <div class="formulario__opciones">
+                            <label class="radio">
+                                <input type="radio" name="ordenar" value="tiempo" checked>
+                                <span class="radio__texto" data-i18n="search.time">Tiempo</span>
+                            </label>
+                            <label class="radio">
+                                <input type="radio" name="ordenar" value="costo">
+                                <span class="radio__texto" data-i18n="search.cost">Costo</span>
+                            </label>
+                            <label class="radio">
+                                <input type="radio" name="ordenar" value="transbordos">
+                                <span class="radio__texto" data-i18n="search.transfers">Transbordos</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="boton boton--primario" data-i18n="search.searchButton">
+                        Buscar Rutas
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section class="alertas" id="seccion-alertas" aria-label="Alertas de tráfico">
+            <div class="alertas__contenedor">
+                <h3 class="alertas__titulo" data-i18n="alerts.title">Condiciones Actuales</h3>
+                <div class="alertas__lista" id="lista-alertas"></div>
+            </div>
+        </section>
+
+        <section class="resultados" id="seccion-resultados" aria-label="Resultados de búsqueda">
+            <div class="resultados__contenedor">
+                <div class="resultados__encabezado">
+                    <h2 class="resultados__titulo" data-i18n="results.title">Rutas Disponibles</h2>
+                    <button class="boton boton--texto" id="boton-favoritos" data-i18n="results.viewFavorites">
+                        Ver Favoritos
+                    </button>
+                </div>
+                <div class="resultados__lista" id="lista-resultados"></div>
+                <div class="resultados__vacio" id="mensaje-vacio">
+                    <p data-i18n="results.emptyMessage">Ingresa origen y destino para buscar rutas disponibles</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="favoritos oculto" id="seccion-favoritos" aria-label="Rutas favoritas">
+            <div class="favoritos__contenedor">
+                <div class="favoritos__encabezado">
+                    <h2 class="favoritos__titulo" data-i18n="favorites.title">Mis Rutas Favoritas</h2>
+                    <button class="boton boton--texto" id="cerrar-favoritos" data-i18n="favorites.close">
+                        Cerrar
+                    </button>
+                </div>
+                <div class="favoritos__lista" id="lista-favoritos"></div>
+                <div class="favoritos__vacio" id="favoritos-vacio">
+                    <p data-i18n="favorites.emptyMessage">No tienes rutas favoritas guardadas</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="mapa oculto" id="seccion-mapa" aria-label="Mapa de rutas">
+            <div class="mapa__contenedor">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" aria-labelledby="title desc">
+                    <title>Mapa esquemático de rutas Santo Domingo</title>
+                    <desc>Visualización de rutas de transporte (guaguas, conchos, motoconchos, carros públicos) con sus conexiones principales.</desc>
+
+                    <rect width="100%" height="100%" fill="#1a1d29"/>
+
+                    <!-- Definición de estilos -->
+                    <style>
+                        .text { fill: #fff; font-family: Arial; font-size: 14px; }
+                        .node { fill: #00d26a; stroke: #fff; stroke-width: 2; }
+                        .guagua { stroke: #00d26a; stroke-width: 5; fill: none; }
+                        .concho { stroke: #ff00bf; stroke-width: 4; fill: none; stroke-dasharray: 10 6; }
+                        .motoconcho { stroke: #ffd93d; stroke-width: 4; fill: none; stroke-dasharray: 4 4; }
+                        .carro-publico { stroke: #4dabf7; stroke-width: 4; fill: none; }
+                        .label-bg { fill: #1f2332; stroke: #00d26a; stroke-width: 1; rx: 5; }
+                    </style>
+
+                    <!-- NODOS PRINCIPALES -->
+                    <g id="nodes">
+                        <circle cx="200" cy="400" r="10" class="node"/>
+                        <text x="180" y="430" class="text">Zona Colonial</text>
+
+                        <circle cx="380" cy="370" r="10" class="node"/>
+                        <text x="360" y="350" class="text">Gazcue</text>
+
+                        <circle cx="550" cy="300" r="10" class="node"/>
+                        <text x="530" y="280" class="text">Naco</text>
+
+                        <circle cx="650" cy="320" r="10" class="node"/>
+                        <text x="640" y="300" class="text">Piantini</text>
+
+                        <circle cx="500" cy="450" r="10" class="node"/>
+                        <text x="480" y="475" class="text">Bella Vista</text>
+
+                        <circle cx="700" cy="420" r="10" class="node"/>
+                        <text x="680" y="445" class="text">Ensanche Luperón</text>
+
+                        <circle cx="850" cy="400" r="10" class="node"/>
+                        <text x="830" y="380" class="text">Los Alcarrizos</text>
+
+                        <circle cx="950" cy="250" r="10" class="node"/>
+                        <text x="930" y="230" class="text">Villa Mella</text>
+
+                        <circle cx="850" cy="500" r="10" class="node"/>
+                        <text x="830" y="525" class="text">Herrera</text>
+
+                        <circle cx="1100" cy="550" r="10" class="node"/>
+                        <text x="1080" y="575" class="text">Boca Chica</text>
+
+                        <circle cx="950" cy="480" r="10" class="node"/>
+                        <text x="930" y="505" class="text">Los Mina</text>
+
+                        <circle cx="800" cy="460" r="10" class="node"/>
+                        <text x="780" y="440" class="text">Villa Consuelo</text>
+
+                        <circle cx="900" cy="340" r="10" class="node"/>
+                        <text x="880" y="320" class="text">Cristo Rey</text>
+
+                        <circle cx="1050" cy="400" r="10" class="node"/>
+                        <text x="1030" y="380" class="text">Los Tres Ojos</text>
+                    </g>
+
+                    <!-- RUTAS -->
+
+                    <!-- Ruta 1: Zona Colonial → Gazcue → Naco (Guagua) -->
+                    <path class="guagua" d="M200 400 Q290 380 380 370 Q460 335 550 300" />
+
+                    <!-- Ruta 2: Zona Colonial → Naco (Concho) -->
+                    <path class="concho" d="M200 400 Q350 350 550 300" />
+
+                    <!-- Ruta 3: Zona Colonial → Naco (Motoconcho) -->
+                    <path class="motoconcho" d="M200 400 Q310 320 550 300" />
+
+                    <!-- Ruta 4: Gazcue → Bella Vista → Piantini (Guagua) -->
+                    <path class="guagua" d="M380 370 Q440 420 500 450 Q580 390 650 320" />
+
+                    <!-- Ruta 5: Gazcue → Piantini (Carro público) -->
+                    <path class="carro-publico" d="M380 370 Q510 340 650 320" />
+
+                    <!-- Ruta 6: Los Mina → Villa Consuelo → Zona Colonial (Guagua) -->
+                    <path class="guagua" d="M950 480 Q880 470 800 460 Q600 430 200 400" />
+
+                    <!-- Ruta 7: Los Mina → Zona Colonial (Concho) -->
+                    <path class="concho" d="M950 480 Q600 440 200 400" />
+
+                    <!-- Ruta 8: Villa Mella → Cristo Rey → Gazcue (Guagua) -->
+                    <path class="guagua" d="M950 250 Q920 300 900 340 Q640 340 380 370" />
+
+                    <!-- Ruta 9: Herrera → Bella Vista (Carro público) -->
+                    <path class="carro-publico" d="M850 500 Q700 470 500 450" />
+
+                    <!-- Ruta 10: Los Alcarrizos → Ensanche Luperón → Bella Vista → Naco (Guagua) -->
+                    <path class="guagua" d="M850 400 Q760 410 700 420 Q620 430 500 450 Q520 380 550 300" />
+
+                    <!-- Ruta 11: Boca Chica → Los Tres Ojos → Zona Colonial (Guagua) -->
+                    <path class="guagua" d="M1100 550 Q1080 480 1050 400 Q600 400 200 400" />
+
+                    <!-- Ruta 12: Boca Chica → Zona Colonial (Carro público) -->
+                    <path class="carro-publico" d="M1100 550 Q800 450 200 400" />
+
+                    <!-- LEYENDA -->
+                    <g transform="translate(30,30)">
+                        <rect class="label-bg" width="260" height="160"/>
+                        <text x="20" y="40" class="text" font-weight="bold">Leyenda de tipos de transporte</text>
+                        <line x1="20" y1="70" x2="60" y2="70" class="guagua"/>
+                        <text x="70" y="75" class="text">Guagua</text>
+                        <line x1="20" y1="100" x2="60" y2="100" class="concho"/>
+                        <text x="70" y="105" class="text">Concho</text>
+                        <line x1="20" y1="130" x2="60" y2="130" class="motoconcho"/>
+                        <text x="70" y="135" class="text">Motoconcho</text>
+                        <line x1="20" y1="160" x2="60" y2="160" class="carro-publico"/>
+                        <text x="70" y="165" class="text">Carro público</text>
+                    </g>
+
+                </svg>
+            </div>
+        </section>
+
+        <section class="informacion" aria-label="Información de cálculo">
+            <div class="informacion__contenedor">
+                <h3 class="informacion__titulo" data-i18n="info.title">Criterios de Cálculo</h3>
+                <article class="informacion__contenido">
+                    <h4 data-i18n="info.routeTime">Tiempo de Ruta</h4>
+                    <p data-i18n="info.routeTimeDesc1">Tiempo base = suma de tiempo_min de todos los tramos</p>
+                    <p data-i18n="info.routeTimeDesc2">Por cada condición activa: tiempo = tiempo × (1 + tiempo_pct/100)</p>
+                    <p data-i18n="info.routeTimeDesc3">Resultado redondeado al minuto más cercano</p>
+                </article>
+                <article class="informacion__contenido">
+                    <h4 data-i18n="info.totalCost">Costo Total</h4>
+                    <p data-i18n="info.totalCostDesc">Costo total = suma de costos base + suma de costos extra por condiciones</p>
+                </article>
+                <article class="informacion__contenido">
+                    <h4 data-i18n="info.ranking">Ranking</h4>
+                    <p data-i18n="info.rankingDesc1">Por defecto ordenado por tiempo total</p>
+                    <p data-i18n="info.rankingDesc2">Puedes alternar entre tiempo, costo o número de transbordos</p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="pie">
+        <div class="pie__contenedor">
+            <p class="pie__texto" data-i18n="footer.title">GuaguaTime RD - Simulador de Transporte Público Dominicano</p>
+            <p class="pie__texto" data-i18n="footer.subtitle">Proyecto Académico - Todos los datos son estimados</p>
+        </div>
+    </footer>
+
+    <script type="module" src="js/aplicacion.js"></script>
+</body>
+</html>
